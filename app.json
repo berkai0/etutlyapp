@@ -3,6 +3,7 @@
     "name": "etutly-app",
     "slug": "etutly-app",
     "version": "1.0.0",
+    "scheme": "etutly",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -20,6 +21,18 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-web-browser",
+      "expo-status-bar",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Öğrencinin veli kodunu (QR) okutabilmek için kameraya erişim gerekiyor.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ]
   }
 }
