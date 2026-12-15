@@ -4,7 +4,6 @@ import {
   StyleSheet, Text, TextInput, View,
 } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import * as ExpoLinking from 'expo-linking'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { supabase } from '../../lib/supabase'
@@ -12,6 +11,7 @@ import { colors, fonts } from '../../theme/colors'
 import { blockedMessage, isValidEmail, mapAuthError } from '../../lib/authErrors'
 import { AccountBlockedError, resolvePostLogin, type PostLoginDestination } from '../../lib/postLogin'
 import { signInWithGoogle } from '../../lib/googleSignIn'
+import { AUTH_RESET_REDIRECT } from '../../lib/authUrl'
 
 // Görseller: arka plan, karakterler (şeffaf), mezuniyet şapkası (şeffaf) ve resmi çok renkli Google “G”.
 const BG = require('../../../assets/auth/login-bg.webp')
@@ -93,7 +93,7 @@ export default function LoginScreen({ onAuthenticated, onSignUp }: Props) {
     if (!isValidEmail(email)) return setError('Şifreni yenilemek için önce e-posta adresini yaz.')
     if (Date.now() < resetAfter.current) return setInfo('Bağlantı az önce gönderildi. Yenisini istemek için biraz bekle.')
     resetAfter.current = Date.now() + RESET_COOLDOWN_MS
-    try { await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: ExpoLinking.createURL('auth/reset') }) } catch { /* sonucu açığa çıkarma */ }
+    try { await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: AUTH_RESET_REDIRECT }) } catch { /* sonucu açığa çıkarma */ }
     // Hesap var mı yok mu belli olmasın diye mesaj her durumda aynı.
     setInfo('Bu e-posta kayıtlıysa şifre yenileme bağlantısı gönderildi. Gelen kutunu kontrol et.')
   }

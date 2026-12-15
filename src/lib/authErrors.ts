@@ -61,3 +61,30 @@ export function mapSignUpError(e: unknown): string {
   if (msg.includes('already registered')) return EMAIL_TAKEN
   return 'Kayıt tamamlanamadı. Biraz sonra tekrar dene.'
 }
+
+/* ---------- Şifre yenileme (ResetPasswordScreen) ---------- */
+export const MAX_PASSWORD = 72 // bcrypt sınırı
+
+export function validateNewPassword(password: string, confirm: string, email?: string | null): string | null {
+  if (password.length < MIN_PASSWORD) return `Şifren en az ${MIN_PASSWORD} karakter olmalı.`
+  if (password.length > MAX_PASSWORD) return `Şifren en fazla ${MAX_PASSWORD} karakter olabilir.`
+  if (email && password.trim().toLowerCase() === email.trim().toLowerCase()) return 'Şifren e-posta adresinle aynı olamaz.'
+  if (password !== confirm) return 'Şifreler birbiriyle uyuşmuyor.'
+  return null
+}
+
+export function mapResetError(e: unknown): string {
+  const err = (e ?? {}) as AuthLike
+  const msg = (err.message ?? '').toLowerCase()
+  switch (err.code) {
+    case 'same_password': return 'Yeni şifren eskisiyle aynı olamaz. Farklı bir şifre seç.'
+    case 'weak_password': return 'Bu şifre kolay tahmin edilebilir. Daha güçlü bir şifre seç.'
+    case 'session_expired':
+    case 'session_not_found':
+    case 'refresh_token_not_found': return 'Bağlantının süresi dolmuş. Giriş ekranından yeni bir şifre yenileme bağlantısı iste.'
+    case 'over_request_rate_limit': return 'Çok fazla deneme yaptın. Birkaç dakika sonra tekrar dene.'
+  }
+  if (err.status === 429) return 'Çok fazla deneme yaptın. Birkaç dakika sonra tekrar dene.'
+  if (err.name === 'AuthRetryableFetchError' || /network request failed|failed to fetch|fetch failed/.test(msg)) return 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.'
+  return 'Şifre değiştirilemedi. Biraz sonra tekrar dene.'
+}

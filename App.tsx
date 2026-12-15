@@ -1,22 +1,23 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useFonts, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './src/lib/supabase'
-import { completeSessionFromUrl, isAuthCallback } from './src/lib/authUrl'
+import { completeSessionFromUrl, isAuthCallback, isAuthReset } from './src/lib/authUrl'
 import { resolvePostLogin, type PostLoginDestination } from './src/lib/postLogin'
 import LoginScreen from './src/screens/auth/LoginScreen'
 import SignUpScreen from './src/screens/auth/SignUpScreen'
 import OnboardingScreen from './src/screens/auth/OnboardingScreen'
+import ResetPasswordScreen from './src/screens/auth/ResetPasswordScreen'
 import StudentConsentScreen from './src/screens/family/StudentConsentScreen'
 import ParentLinkScreen from './src/screens/family/ParentLinkScreen'
 import ParentApproveScreen from './src/screens/family/ParentApproveScreen'
 import LoadingScreen from './src/components/LoadingScreen'
 import { colors, fonts } from './src/theme/colors'
 
-type Route = 'login' | 'signup' | PostLoginDestination
+type Route = 'login' | 'signup' | 'reset_password' | 'reset_expired' | PostLoginDestination
 
 /**
  * TEST İSKELETİ: gerçek uygulamada burası router (expo-router / react-navigation) olacak;
@@ -26,6 +27,8 @@ export default function App() {
   const [loaded] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold })
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [route, setRoute] = useState<Route | null>(null)
+  // Şifre yenileme akışı sürerken (oturum yeni açıldı) arka plandaki otomatik yönlendirme ekranı ezmesin.
+  const resetting = useRef(false)
 
   // Oturum durumu
   useEffect(() => {
@@ -41,12 +44,19 @@ export default function App() {
   useEffect(() => {
     if (route !== null || session === undefined) return
     if (!session) { setRoute('login'); return }
-    resolvePostLogin().then(setRoute).catch(() => setRoute('login'))
+    resolvePostLogin().then((r) => { if (!resetting.current) setRoute(r) }).catch(() => { if (!resetting.current) setRoute('login') })
   }, [session, route])
 
   // Derin bağlantı: e-posta doğrulama bağlantısı uygulamayı açar → oturum aç → yönlendir.
   useEffect(() => {
     const handle = (url: string | null | undefined) => {
+      if (isAuthReset(url)) {
+        resetting.current = true
+        completeSessionFromUrl(url)
+          .then((ok) => setRoute(ok ? 'reset_password' : 'reset_expired'))
+          .catch(() => setRoute('reset_expired'))
+        return
+      }
       if (!isAuthCallback(url)) return
       completeSessionFromUrl(url).then((ok) => (ok ? resolvePostLogin().then(setRoute) : undefined)).catch((e) => console.warn('auth link hatası'))
     }
@@ -55,7 +65,7 @@ export default function App() {
     return () => sub.remove()
   }, [])
 
-  const signOut = useCallback(() => { void supabase.auth.signOut(); setRoute('login') }, [])
+  const signOut = useCallback(() => { resetting.current = false; void supabase.auth.signOut(); setRoute('login') }, [])
   const refreshRoute = useCallback(() => { void resolvePostLogin().then(setRoute).catch(() => setRoute('login')) }, [])
 
   // Yükleme ekranı: font + oturum/rota çözülene kadar (telefon genişliğinde çerçeve içinde).
@@ -67,6 +77,10 @@ export default function App() {
   switch (route) {
     case 'login': screen = <LoginScreen onAuthenticated={setRoute} onSignUp={() => setRoute('signup')} />; break
     case 'signup': screen = <SignUpScreen onAuthenticated={setRoute} onLogin={() => setRoute('login')} />; break
+    case 'reset_password':
+    case 'reset_expired':
+      screen = <ResetPasswordScreen expired={route === 'reset_expired'} onDone={(d) => { resetting.current = false; setRoute(d) }} onCancel={signOut} />
+      break
     case 'onboarding': screen = <OnboardingScreen onDone={setRoute} onSignOut={signOut} />; break
     case 'consent_pending': screen = <StudentConsentScreen onApproved={() => setRoute('home')} onSignOut={signOut} />; break
     case 'parent_link': screen = <ParentLinkScreen onLinked={() => setRoute('parent_approve')} onSignOut={signOut} />; break
