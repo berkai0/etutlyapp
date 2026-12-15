@@ -26,3 +26,10 @@ assert.deepEqual(checkAge('student', b(2012, 1, 1), today), { ok: true, age: 14,
 assert.deepEqual(checkAge('student', b(2000, 1, 1), today), { ok: true, age: 26, band: 'age_18_plus', needsParent: false })
 assert.deepEqual(checkAge('parent', b(1985, 6, 1), today), { ok: true, age: 41, band: 'age_18_plus', needsParent: false })
 console.log('ageRules: tüm denetimler geçti')
+
+// öğretmen: veli gibi reşit olmak zorunda, veli onayı gerekmez
+assert.deepEqual(checkAge('teacher', b(2010, 1, 1), today), { ok: false, reason: 'adult_required' })   // 16 yaşında öğretmen olmaz
+assert.deepEqual(checkAge('teacher', b(2018, 1, 1), today), { ok: false, reason: 'too_young' })
+assert.deepEqual(checkAge('teacher', b(1990, 6, 1), today), { ok: true, age: 36, band: 'age_18_plus', needsParent: false })
+assert.deepEqual(checkAge('teacher', b(2008, 12, 14), today), { ok: true, age: 18, band: 'age_18_plus', needsParent: false }) // bugün 18 oldu
+console.log('ageRules (öğretmen): tüm denetimler geçti')

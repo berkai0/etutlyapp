@@ -22,6 +22,7 @@ type Ref = ComponentRef<typeof TextInput>
 const ROLES: Array<{ id: OnboardingRole; label: string; caption: string; icon: IconName }> = [
   { id: 'student', label: 'Öğrenciyim', caption: 'Ders almak ve çalışmak istiyorum', icon: 'school' },
   { id: 'parent', label: 'Veliyim', caption: 'Çocuğumun hesabını onaylayıp takip etmek istiyorum', icon: 'people' },
+  { id: 'teacher', label: 'Öğretmenim', caption: 'Öğrencilere ders vermek istiyorum', icon: 'easel' },
 ]
 
 export default function OnboardingScreen({ onDone, onSignOut, api = realFamilyApi, resolve = () => resolvePostLogin() }: Props) {
@@ -48,7 +49,8 @@ export default function OnboardingScreen({ onDone, onSignOut, api = realFamilyAp
 
   const dateProblem = filled && !birth ? 'Doğum tarihini kontrol et (gün, ay, yıl).' : null
   const ageProblem = check && !check.ok
-    ? (check.reason === 'too_young' ? 'Etütly 10 yaşından küçükler için kullanılamıyor.' : 'Veli hesabı için 18 yaşında ya da daha büyük olmalısın.')
+    ? (check.reason === 'too_young' ? 'Etütly 10 yaşından küçükler için kullanılamıyor.'
+      : `${role === 'teacher' ? 'Öğretmen' : 'Veli'} hesabı için 18 yaşında ya da daha büyük olmalısın.`)
     : null
   const needsParent = !!check && check.ok && check.needsParent
   const nameMissing = needsName && name.trim().length < 2
@@ -83,8 +85,10 @@ export default function OnboardingScreen({ onDone, onSignOut, api = realFamilyAp
             <Pressable key={r.id} onPress={() => { setRole(r.id); setError(null) }} accessibilityRole="radio" accessibilityState={{ selected: on }}
               accessibilityLabel={`${r.label}. ${r.caption}`} style={[st.role, on && st.roleOn]}>
               <Ionicons name={r.icon} size={26} color={on ? colors.primary : colors.muted} />
-              <Text style={[st.roleLabel, on && { color: colors.primary }]}>{r.label}</Text>
-              <Text style={st.roleCaption} numberOfLines={3}>{r.caption}</Text>
+              <View style={st.roleText}>
+                <Text style={[st.roleLabel, on && { color: colors.primary }]}>{r.label}</Text>
+                <Text style={st.roleCaption} numberOfLines={2}>{r.caption}</Text>
+              </View>
             </Pressable>
           )
         })}
@@ -126,11 +130,12 @@ function DateBox({ value, onChange, placeholder, label, max, wide, disabled, inp
 }
 
 const st = StyleSheet.create({
-  roles: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-  role: { flex: 1, alignItems: 'center', gap: 4, padding: 12, borderRadius: 20, backgroundColor: colors.field, borderWidth: 2, borderColor: 'transparent' },
+  roles: { gap: 8, marginBottom: 12 },
+  role: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.field, borderWidth: 2, borderColor: 'transparent' },
   roleOn: { backgroundColor: '#E8E0FF', borderColor: colors.primary },
+  roleText: { flex: 1 },
   roleLabel: { fontFamily: fonts.black, fontSize: 16, color: colors.ink },
-  roleCaption: { fontFamily: fonts.semi, fontSize: 12, lineHeight: 16, color: colors.muted, textAlign: 'center' },
+  roleCaption: { fontFamily: fonts.semi, fontSize: 12, lineHeight: 16, color: colors.muted },
   label: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, marginBottom: 6, marginLeft: 4 },
   dateRow: { flexDirection: 'row', gap: 8 },
   dateBox: { flex: 1, height: 48, borderRadius: 24, backgroundColor: colors.field, borderWidth: 1, borderColor: colors.fieldBorder, fontFamily: fonts.bold, fontSize: 16, color: colors.ink },

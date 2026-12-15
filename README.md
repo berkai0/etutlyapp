@@ -13,7 +13,7 @@ npx expo install expo-linear-gradient expo-web-browser expo-linking expo-status-
 npm i @supabase/supabase-js react-native-qrcode-svg
 ```
 
-1. Bu zip’teki **`src/`**, **`assets/`** klasörlerini ve **`App.tsx`** dosyasını projeye kopyala (App.tsx’i değiştir).
+1. Bu depoyu klonla (`npm install`). Navigasyon **Expo Router**’dır: giriş noktası `expo-router/entry`, rotalar `src/app/` altındadır.
 2. `.env.example` → `.env` yap, ÖĞRENCİ uygulamasının Supabase URL ve anon anahtarını yaz.
 3. `app.json` içinde `expo` altına `"scheme": "etutly"` ve `"orientation": "portrait"` ekle (Google girişi ve dikey ekran için).
 4. `npx expo start` → telefonda Expo Go ile aç.
@@ -38,18 +38,35 @@ npm i @supabase/supabase-js react-native-qrcode-svg
 
 Ekran tek ekrana sığar, kaydırma yoktur: karakter alanı ekran boyuna göre esner, klavye açılınca karakterler gizlenir. Yalnızca çok küçük ekranda (ör. iPhone SE) içerik sığmazsa kaydırma açılır.
 
-`App.tsx` yalnızca test iskeletidir; gerçek router’a geçince ekranların callback prop’larını (`onAuthenticated`, `onDone`, `onApproved`, `onLinked`…) bağla.
+Ekranlar router’dan bağımsızdır (callback prop’ları alır); `src/app/` içindeki ince rota dosyaları bunları `useAuth()` ile bağlar.
 
 ## Akış
 
 ```
 login ⇄ signup → onboarding (rol + doğum tarihi)
-  öğrenci <18 → consent_pending (QR + kod, 5 sn’de bir durum sorgusu) → home
-  veli        → parent_link (QR okut / kod gir) → parent_approve → home
-  öğrenci 18+ → home
+  öğrenci <18 → consent_pending (QR + kod, 5 sn’de bir durum sorgusu) → /student
+  veli        → parent_link (QR okut / kod gir) → parent_approve → /parent
+  öğretmen 18+→ /teacher
+  öğrenci 18+ → /student
 ```
 
-Hedefi `src/lib/postLogin.ts` hesaplar. Sunucuda şu RPC’ler olmalı: `complete_onboarding`, `issue_parent_invite`, `redeem_parent_invite`.
+Hedefi `src/lib/postLogin.ts` hesaplar. Birden çok etkin rolü olan hesapta öncelik `student > parent > teacher`’dır (`src/lib/destinations.ts`, `ROLE_PRIORITY`).
+
+## Rotalar (Expo Router)
+
+```
+src/app/
+  _layout.tsx          kök: yazı tipi, AuthProvider, Stack.Protected korumaları
+  index.tsx            yönlendirici: duruma göre doğru rotaya gider
+  +not-found.tsx       eşleşmeyen/korumalı adres → index
+  (auth)/login, signup           yalnızca oturumsuz
+  reset-password                 şifre yenileme sürerken
+  onboarding, consent, parent-link, parent-approve   hesap kurulumu aşamaları
+  student/, parent/, teacher/    rol bazlı ana alanlar (her biri kendi _layout’u ile)
+  auth/callback, auth/reset      herkese açık: e-posta doğrulama / Google dönüşü / şifre yenileme bağlantıları
+```
+
+Erişim, kökteki `Stack.Protected` korumalarıyla tek yerde tanımlıdır (durum: `AuthProvider.status`). Bu yalnızca istemci yönlendirmesidir; veri erişimini RLS ve RPC kuralları belirler. Yeni bir rol ekranı eklerken: `destinations.ts`’e hedefi ekle, `postLogin.ts`’te çöz, kökte bir `Stack.Protected` + klasör aç. Sunucuda şu RPC’ler olmalı: `complete_onboarding`, `issue_parent_invite`, `redeem_parent_invite`.
 Veli hedefi için RLS’in veliye `consent_records` (bağlı öğrenciler) ve `parent_student_links` satırlarını göstermesi gerekir.
 
 Ek test senaryoları:
@@ -61,7 +78,10 @@ Ek test senaryoları:
 | Onboarding: 2018 doğumlu | "10 yaşından küçükler…" |
 | Onboarding: 2012 doğumlu öğrenci | Veli kodu (QR) ekranı |
 | Veli: geçersiz kod | "Kod geçersiz ya da süresi dolmuş…" |
-| Veli onaylayınca | Öğrenci ekranı kendiliğinden "home"a geçer |
+| Veli onaylayınca | Öğrenci ekranı kendiliğinden `/student`’a geçer |
+| Onboarding: öğretmen seç, 2010 doğumlu | "Öğretmen hesabı için 18 yaşında…" |
+| Onboarding: öğretmen seç, 1990 doğumlu | `/teacher` ana alanı |
+| Öğretmen oturumu açıkken uygulamayı yeniden aç | Doğrudan `/teacher` |
 
 QR tarama gerçek cihaz/Expo Go gerektirir (webde yalnızca kod girişi vardır).
 
@@ -73,7 +93,9 @@ for t in tests/*.test.mjs; do node --experimental-strip-types --disable-warning=
 
 ## Dosyalar
 
-- `src/screens/auth/SignUpScreen.tsx`, `OnboardingScreen.tsx` – kayıt; rol + doğum tarihi
+- `src/app/` – Expo Router rotaları (yukarıya bak) · `src/providers/AuthProvider.tsx` – oturum + hedef durumu (`useAuth`)
+- `src/lib/destinations.ts` – rol önceliği, hedef türleri, hedef → rota eşlemesi (saf, testli)
+- `src/screens/auth/SignUpScreen.tsx`, `OnboardingScreen.tsx` – kayıt; rol (öğrenci/veli/öğretmen) + doğum tarihi
 - `src/screens/family/` – `StudentConsentScreen` (öğrenci kodu), `ParentLinkScreen` (veli bağlanır), `ParentApproveScreen` (veli onayı)
 - `src/components/ui.tsx` – ortak ekran kabuğu ve bileşenler
 - `src/lib/familyApi.ts` – Supabase çağrıları (ekranlara `api` prop’uyla sahtesi verilebilir)

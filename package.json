@@ -1,7 +1,7 @@
 {
   "name": "etutly-app",
   "version": "1.0.0",
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/nunito": "^0.4.2",
     "@expo/metro-runtime": "~58.0.18",
@@ -10,9 +10,11 @@
     "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.3",
     "expo-camera": "~58.0.15",
+    "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
+    "expo-router": "~58.1.0",
     "expo-status-bar": "~58.0.6",
     "expo-web-browser": "~58.1.0",
     "react": "19.3.0",
@@ -20,6 +22,7 @@
     "react-native": "0.88.2",
     "react-native-qrcode-svg": "^6.3.59",
     "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
     "react-native-svg": "15.16.0",
     "react-native-url-polyfill": "^4.0.0",
     "react-native-web": "^0.21.4"

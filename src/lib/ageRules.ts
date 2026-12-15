@@ -1,5 +1,5 @@
 /** Doğum tarihi / yaş kuralları. complete_onboarding RPC’sinin kurallarıyla birebir aynıdır (sunucu yine de doğrular). */
-export type OnboardingRole = 'student' | 'parent'
+export type OnboardingRole = 'student' | 'parent' | 'teacher'
 export type AgeBand = 'age_10_13' | 'age_14_17' | 'age_18_plus'
 
 export const MIN_AGE = 10
@@ -40,6 +40,6 @@ export type AgeCheck =
 export function checkAge(role: OnboardingRole, birth: Date, today: Date = new Date()): AgeCheck {
   const age = calcAge(birth, today)
   if (age < MIN_AGE) return { ok: false, reason: 'too_young' }
-  if (role === 'parent' && age < ADULT_AGE) return { ok: false, reason: 'adult_required' }
+  if (role !== 'student' && age < ADULT_AGE) return { ok: false, reason: 'adult_required' } // veli ve öğretmen reşit olmalı
   return { ok: true, age, band: ageBand(age), needsParent: role === 'student' && age < ADULT_AGE }
 }

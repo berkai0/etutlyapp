@@ -11,7 +11,7 @@ const RULES: Array<[RegExp, string]> = [
   [/parent_role_required/, 'Bu işlem için veli hesabı gerekir.'],
   [/student_role_required/, 'Bu işlem için öğrenci hesabı gerekir.'],
   [/too_young/, 'Etütly 10 yaşından küçükler için kullanılamıyor.'],
-  [/adult_required/, 'Veli hesabı için 18 yaşında ya da daha büyük olmalısın.'],
+  [/adult_required/, 'Veli ve öğretmen hesapları için 18 yaşında ya da daha büyük olmalısın.'],
   [/invalid_birth_date/, 'Doğum tarihini kontrol et.'],
   [/account_not_active/, 'Bu hesap şu anda kullanıma kapalı. Destek ekibiyle iletişime geç.'],
   [/not_authenticated/, 'Oturumun sona ermiş. Lütfen tekrar giriş yap.'],
