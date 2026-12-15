@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useFonts, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './src/lib/supabase'
-import { completeSessionFromUrl } from './src/lib/authUrl'
+import { completeSessionFromUrl, isAuthCallback } from './src/lib/authUrl'
 import { resolvePostLogin, type PostLoginDestination } from './src/lib/postLogin'
 import LoginScreen from './src/screens/auth/LoginScreen'
 import SignUpScreen from './src/screens/auth/SignUpScreen'
@@ -47,8 +47,8 @@ export default function App() {
   // Derin bağlantı: e-posta doğrulama bağlantısı uygulamayı açar → oturum aç → yönlendir.
   useEffect(() => {
     const handle = (url: string | null | undefined) => {
-      if (!url || !url.includes('auth/callback')) return
-      completeSessionFromUrl(url).then((ok) => (ok ? resolvePostLogin().then(setRoute) : undefined)).catch((e) => console.warn('auth link', e?.message))
+      if (!isAuthCallback(url)) return
+      completeSessionFromUrl(url).then((ok) => (ok ? resolvePostLogin().then(setRoute) : undefined)).catch((e) => console.warn('auth link hatası'))
     }
     void Linking.getInitialURL().then(handle)
     const sub = Linking.addEventListener('url', (e) => handle(e.url))

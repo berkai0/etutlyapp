@@ -98,7 +98,7 @@ export default function LoginScreen({ onAuthenticated, onSignUp }: Props) {
     setInfo('Bu e-posta kayıtlıysa şifre yenileme bağlantısı gönderildi. Gelen kutunu kontrol et.')
   }
 
-  const openLink = (url: string) => { if (url) void Linking.openURL(url) }
+  const openLink = (url: string) => { if (/^https:\/\//i.test(url)) void Linking.openURL(url) }
 
   return (
     <View style={s.fill}>

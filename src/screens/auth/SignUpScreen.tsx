@@ -40,7 +40,7 @@ export default function SignUpScreen({ onAuthenticated, onLogin }: Props) {
   const [sentTo, setSentTo] = useState<string | null>(null)
 
   const clear = () => { setError(null); setInfo(null) }
-  const openLink = (url: string) => { if (url) void Linking.openURL(url) }
+  const openLink = (url: string) => { if (/^https:\/\//i.test(url)) void Linking.openURL(url) }
 
   const finish = async () => {
     try { onAuthenticated(await resolvePostLogin()) }
